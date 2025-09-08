@@ -8,7 +8,6 @@ import com.acmerobotics.roadrunner.ftc.Actions;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
-import org.firstinspires.ftc.teamcode.Components.Arm;
 import org.firstinspires.ftc.teamcode.Components.GlobalData;
 
 @Autonomous(name = "Red Autonomous", group = "AutonomousMain")
@@ -28,17 +27,6 @@ public class AutonomousRed extends LinearOpMode {
         waitForStart();
         if (isStopRequested()) return;
 
-        Actions.runBlocking(new ParallelAction(
-                new SequentialAction(
-                        new ParallelAction(
-                                controller.moveArmTo(Arm.PREPARE_SPECIMEN),
-                                traj
-                        ),
-                        controller.moveArmTo(Arm.SCORE_SPECIMEN),
-                        controller.unloadSample(),
-                        controller.moveArmTo(Arm.DEFAULT)
-                ),
-                controller.operate()
-        ));
+//        Actions.runBlocking();
     }
 }
