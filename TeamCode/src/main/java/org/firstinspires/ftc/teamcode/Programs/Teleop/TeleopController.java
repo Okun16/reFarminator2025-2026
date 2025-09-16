@@ -94,12 +94,9 @@ public class TeleopController {
             drivetrain.resetHeading();
         }
 
-        // Drive robot manually using left stick (translation) and right stick (rotation)
-        drivetrain.moveManually(
-                gamepadEx1.getLeftX(),
-                gamepadEx1.getLeftY(),
-                gamepadEx1.getRightX()
-        );
+
+
+
 
         drivetrain.operate();
     }

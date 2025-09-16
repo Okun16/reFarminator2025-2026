@@ -90,6 +90,8 @@ public class MecanumDriveComponent {
         this.spdTurn = spdTurn;
     }
 
+
+
     public void translateSpeedToPower() {
         double lf = spdY + spdX + spdTurn;
         double lb = spdY - spdX + spdTurn;
@@ -126,7 +128,6 @@ public class MecanumDriveComponent {
         spdX = adjustedX;
         spdY = adjustedY;
     }
-
 
 
     public double getSpdX(){

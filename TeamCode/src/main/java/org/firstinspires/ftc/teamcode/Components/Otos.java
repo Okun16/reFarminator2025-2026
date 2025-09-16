@@ -4,7 +4,7 @@ import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
-public class Otos {
+public class Otos implements HeadingLocalizer {
 
     /* =========================
        HARDWARE REFERENCES
@@ -24,10 +24,12 @@ public class Otos {
     /* =========================
        PUBLIC METHODS
        ========================= */
+    @Override
     public void resetHeading() {
         otos.resetTracking();
     }
 
+    @Override
     public double getHeading() {
         return otos.getPosition().h + headingOffset;
     }
