@@ -8,12 +8,14 @@ import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
 import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
+
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.Components.GlobalData;
+import org.firstinspires.ftc.teamcode.Components.Shooter;
 import org.firstinspires.ftc.teamcode.systems.Drivetrain;
 
 public class TeleopController {
@@ -22,6 +24,7 @@ public class TeleopController {
        COMPONENTS & INPUT
        ========================= */
     private final Drivetrain drivetrain;
+    private final Shooter shooter;
 
     private final GamepadEx gamepadEx1;
     private final GamepadEx gamepadEx2;
@@ -59,10 +62,15 @@ public class TeleopController {
                 hardwareMap.get(DcMotorEx.class, "rightFront"),
                 hardwareMap.get(DcMotorEx.class, "rightBack")
         );
+        this.shooter = new Shooter(hardwareMap.get(CRServo.class, "feederRight"),
+                hardwareMap.get(CRServo.class, "feederRight"),
+                hardwareMap.get(DcMotorEx.class, "launcher")
+        );
 
 
         this.gamepadEx1 = new GamepadEx(opMode.gamepad1);
         this.gamepadEx2 = new GamepadEx(opMode.gamepad2);
+
     }
 
     /* =========================
@@ -89,6 +97,7 @@ public class TeleopController {
             drivetrain.changeSpdMode();
         }
 
+
         // Reset heading on button X press (gamepad1)
         if (gamepadEx1.wasJustPressed(GamepadKeys.Button.X)) {
             drivetrain.resetHeading();
@@ -102,6 +111,18 @@ public class TeleopController {
         );
 
         drivetrain.operate();
+    }
+
+    private void operateShooter(){
+        if(gamepadEx1.isDown(GamepadKeys.Button.B)) {
+            shooter.launch();
+        } else {
+            shooter.idle();
+        }
+
+        if(gamepadEx1.wasJustPressed(GamepadKeys.Button.A)){
+            shooter.prepare();
+        }
     }
 
 
