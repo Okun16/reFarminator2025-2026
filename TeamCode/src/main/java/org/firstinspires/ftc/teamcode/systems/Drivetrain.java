@@ -2,11 +2,11 @@ package org.firstinspires.ftc.teamcode.systems;
 
 import com.acmerobotics.dashboard.config.Config;
 import com.arcrobotics.ftclib.controller.PIDController;
-import com.qualcomm.hardware.bosch.BHI260IMU;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.Components.GlobalData;
@@ -24,24 +24,44 @@ public class Drivetrain {
        ========================= */
     private MecanumDriveComponent driveComponent;
     private HeadingLocalizer headingLocalizer;
-    private IMUEx imu;
     private Limelight limelight;
     private PIDController pidControllerYaw;
 
     /* =========================
        CONTROL / STATE
        ========================= */
-    public static double pYaw = 0.05, dYaw = 0; // ToDo: tune PID
+    public static double pYaw = 0.03, dYaw = 0; // ToDo: tune PID
 
 
-    private final double TURNING_TO_TAG_POWER = 0.5;
+    public static double TURNING_TO_TAG_RANGE_SPEED = 1;
+    public static double TURNING_IN_TAG_RANGE_SPEED = 0.25;
+    public static double CLOSE_TO_TAG_RANGE_TOLERANCE = 20;
+    public static double TURNING_CLOSE_TO_TAG_SPEED = 0.1;
+    public static double TURNING_CLOSE_TO_TAG_RANGE_SPEED = 0.5;
+
+    public static double FRICTION_COUNTERACT = 10;
 
     private enum ControlMode { ALIGNING_TO_TAG, MANUAL }
     private ControlMode controlMode;
 
     private GlobalData.Alliance alliance;
 
-    private int prevTurningDirection;
+    private double currentTurningDirectionTagFinding;
+    private double prevTurningDirectionTagFinding;
+
+    private boolean prevDetectedTag;
+
+    private double reqSpdX, reqSpdY, reqSpdT;
+
+    private boolean isTagAlignmentRequired;
+
+    private ElapsedTime timer;
+    private boolean timerStarted;
+    public static double YAW_STATIC_TIME_TOLERANCE = 0.2;
+    public static double YAW_SUPER_CLOSE_RANGE = 0.2;
+    private boolean inFinalAlignmentStage;
+
+
 
     /* =========================
        CONSTRUCTORS
@@ -53,6 +73,7 @@ public class Drivetrain {
         this.headingLocalizer = new Otos(otosSensor, headingOffset);
         this.pidControllerYaw = new PIDController(pYaw, 0, dYaw);
         this.controlMode = ControlMode.MANUAL;
+        isTagAlignmentRequired = false;
     }
 
     public Drivetrain(IMU imu, double headingOffset,
@@ -62,7 +83,9 @@ public class Drivetrain {
         this.headingLocalizer = new IMUEx(imu, headingOffset);
         this.pidControllerYaw = new PIDController(pYaw, 0, dYaw);
         this.controlMode = ControlMode.MANUAL;
+        isTagAlignmentRequired = false;
     }
+
 
     public Drivetrain(Limelight3A limelight3A,
                       DcMotor leftFront, DcMotor leftBack,
@@ -72,12 +95,17 @@ public class Drivetrain {
         this.limelight = new Limelight(limelight3A, alliance);
         this.pidControllerYaw = new PIDController(pYaw, 0, dYaw);
         this.headingLocalizer = new IMUEx(imu);
-        this.imu = new IMUEx(imu);
         this.controlMode = ControlMode.MANUAL;
         this.alliance = alliance;
-        this.prevTurningDirection = 1;
-        pidControllerYaw.setPID(pYaw, 0, dYaw);
+        this.prevTurningDirectionTagFinding = 1;
+        this.currentTurningDirectionTagFinding = 1;
+        prevDetectedTag = false;
+        isTagAlignmentRequired = true;
+        timer = new ElapsedTime();
+        timerStarted = false;
+        inFinalAlignmentStage = false;
     }
+
 
 
     /* =========================
@@ -88,7 +116,9 @@ public class Drivetrain {
     }
 
     public void operate() {
-        limelight.operate();
+        if (isTagAlignmentRequired){
+            limelight.operate();
+        }
         determineSpd();
         driveComponent.translateSpeedToPower();
         update();
@@ -100,8 +130,9 @@ public class Drivetrain {
        ========================= */
     public void driveManually(double spdX, double spdY, double spdTurn) {
         controlMode = ControlMode.MANUAL;
-        driveComponent.setSpeed(spdX, spdY, spdTurn);
-        driveComponent.adjustSpeedForHeading(Math.toRadians(headingLocalizer.getHeading()));
+        reqSpdT = spdTurn;
+        reqSpdX = spdX;
+        reqSpdY = spdY;
     }
 
     public void alignToTag() {
@@ -109,43 +140,79 @@ public class Drivetrain {
     }
 
     private void executeTagAlignment() {
+        driveComponent.activateFastMode();
         if (limelight.isTagDetected()){
             double Dt = limelight.getDyaw();
-            double spdT = convertDiffToSpd(Dt, 0, pidControllerYaw);
-            driveComponent.setSpeed(0, 0, spdT);
+            double pidSpdTComponent = convertDiffToSpd(Dt, 0);
+            if (!timerStarted){
+                timer.reset();
+                timerStarted = true;
+            }
+            if (timerStarted && timer.seconds() > YAW_STATIC_TIME_TOLERANCE) {
+                timerStarted = false;
+
+                if (dYaw < YAW_SUPER_CLOSE_RANGE){
+                    inFinalAlignmentStage = true;
+                }
+                else {
+                    inFinalAlignmentStage = false;
+                }
+
+            }
+            if (inFinalAlignmentStage){
+                driveComponent.setSpeed(0, 0, pidSpdTComponent * FRICTION_COUNTERACT);
+            }
+            else driveComponent.setSpeed(0, 0, pidSpdTComponent);
         }
         else {
-            driveComponent.setSpeed(0,0, TURNING_TO_TAG_POWER * determineTurningDirection());
+            driveComponent.setSpeed(0,0, determineTagFindingTurningSpeed());
         }
     }
 
-    public int determineTurningDirection() {
+    public double determineTagFindingTurningSpeed() {
 
         double angle = headingLocalizer.getHeading() + 180;
         double lower, upper;
         if (alliance == GlobalData.Alliance.BLUE) {
-            lower = 90;
-            upper = 180;
-        } else {
             lower = 0;
             upper = 90;
-        }
-
-        if (angle <= upper && angle >= lower){
-            return prevTurningDirection;
+        } else {
+            lower = 90;
+            upper = 180;
         }
 
         double diffLower = Math.min(Math.abs(angle-lower), 360-Math.abs(angle-lower));
         double diffUpper = Math.min(Math.abs(angle-upper), 360-Math.abs(angle-upper));
 
+        boolean shouldTurnClockwise = true;
+
         if (diffLower < diffUpper){
-            prevTurningDirection = -1;
-            return -1;
+            shouldTurnClockwise = false;
         }
-        else{
-            prevTurningDirection = 1;
-            return 1;
+
+        double closeToLower = lower - CLOSE_TO_TAG_RANGE_TOLERANCE;
+        double closeToUpper = upper + CLOSE_TO_TAG_RANGE_TOLERANCE;
+
+        if (angle <= upper && angle >= lower){
+            if (prevDetectedTag && !limelight.isTagDetected()) {
+                currentTurningDirectionTagFinding = -1 * prevTurningDirectionTagFinding;
+                return currentTurningDirectionTagFinding * TURNING_CLOSE_TO_TAG_SPEED;
+            }
+            else return prevTurningDirectionTagFinding * TURNING_IN_TAG_RANGE_SPEED;
         }
+
+        else if (angle <= closeToUpper && angle >= closeToLower){
+            if (shouldTurnClockwise) currentTurningDirectionTagFinding = 1;
+            else currentTurningDirectionTagFinding = -1;
+            return currentTurningDirectionTagFinding * TURNING_CLOSE_TO_TAG_RANGE_SPEED;
+        }
+
+        else {
+            if (shouldTurnClockwise) currentTurningDirectionTagFinding = 1;
+            else currentTurningDirectionTagFinding = -1;
+            return currentTurningDirectionTagFinding * TURNING_TO_TAG_RANGE_SPEED;
+        }
+
     }
 
 
@@ -153,15 +220,23 @@ public class Drivetrain {
         if (controlMode == ControlMode.ALIGNING_TO_TAG) {
             executeTagAlignment();
         }
+        else {
+            driveComponent.setSpeed(reqSpdX, reqSpdY, reqSpdT);
+            driveComponent.adjustSpeedForHeading(Math.toRadians(headingLocalizer.getHeading()));
+        }
     }
 
-    private double convertDiffToSpd(double diff, double target, PIDController pidController) {
-        return pidController.calculate(diff, target);
+    private double convertDiffToSpd(double diff, double target) {
+        pidControllerYaw.setPID(pYaw, 0, dYaw);
+        return pidControllerYaw.calculate(diff, target);
     }
 
     private void update() {
         controlMode = ControlMode.MANUAL;
-        prevTurningDirection = determineTurningDirection();
+        if (isTagAlignmentRequired){
+            prevTurningDirectionTagFinding = currentTurningDirectionTagFinding;
+            prevDetectedTag = limelight.isTagDetected();
+        }
     }
 
 
@@ -170,12 +245,11 @@ public class Drivetrain {
        ========================= */
     public void displayData(Telemetry telemetry) {
         limelight.displayTelemetry(telemetry);
-        telemetry.addData("spdX", driveComponent.getSpdX());
-        telemetry.addData("spdY", driveComponent.getSpdY());
         telemetry.addData("spdT", driveComponent.getSpdTurn());
         telemetry.addData("control mode", controlMode);
-        telemetry.addData("prev turning direction", prevTurningDirection);
-        telemetry.addData("heading", imu.getHeading());
+        telemetry.addData("prev turning direction", prevTurningDirectionTagFinding);
+        telemetry.addData("heading", headingLocalizer.getHeading());
+        telemetry.addData("calculated heading", headingLocalizer.getHeading() + 180);
     }
 
 

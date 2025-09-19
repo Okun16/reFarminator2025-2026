@@ -4,22 +4,19 @@ import android.annotation.SuppressLint;
 
 import com.arcrobotics.ftclib.gamepad.GamepadEx;
 import com.arcrobotics.ftclib.gamepad.GamepadKeys;
-import com.qualcomm.hardware.bosch.BHI260IMU;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
-import com.qualcomm.hardware.rev.RevBlinkinLedDriver;
-import com.qualcomm.hardware.sparkfun.SparkFunOTOS;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.IMU;
-import com.qualcomm.robotcore.hardware.NormalizedColorSensor;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.Components.GlobalData;
-import org.firstinspires.ftc.teamcode.Components.Shooter;
+import org.firstinspires.ftc.teamcode.systems.Shooter;
 import org.firstinspires.ftc.teamcode.systems.Drivetrain;
+
 
 public class TeleopController {
 
@@ -48,7 +45,7 @@ public class TeleopController {
     private static final double TRIGGER_DOWN_TOLERANCE = 0.05;
 
     /* =========================
-       CONSTRUCTOR
+       CONSTRUCTORS
        ========================= */
 
     public TeleopController(OpMode opMode, GlobalData.Alliance alliance, double headingOffset) {
@@ -95,6 +92,7 @@ public class TeleopController {
     }
 
 
+
     /* =========================
        ARM CONTROL LOGIC
        ========================= */
@@ -111,17 +109,19 @@ public class TeleopController {
 
 
         // Reset heading on button X press (gamepad1)
-        if (gamepadEx1.wasJustPressed(GamepadKeys.Button.X)) {
+        else if (gamepadEx1.wasJustPressed(GamepadKeys.Button.X)) {
             drivetrain.resetHeading();
         }
 
-        if(gamepadEx2.isDown(GamepadKeys.Button.Y)) drivetrain.alignToTag();
+        else if(gamepadEx1.isDown(GamepadKeys.Button.Y)) drivetrain.alignToTag();
 
-        drivetrain.driveManually(
-                gamepadEx1.getLeftX(),
-                gamepadEx1.getLeftY(),
-                gamepadEx1.getRightX()
-        );
+        else {
+            drivetrain.driveManually(
+                    gamepadEx1.getLeftX(),
+                    gamepadEx1.getLeftY(),
+                    gamepadEx1.getRightX()
+            );
+        }
 
         drivetrain.operate();
     }
@@ -151,6 +151,7 @@ public class TeleopController {
         drivetrain.displayData(telemetry);
         telemetry.update();
     }
+
 
     private void operateGamepads(){
         gamepadEx1.readButtons();

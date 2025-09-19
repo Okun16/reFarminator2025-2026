@@ -1,10 +1,12 @@
-package org.firstinspires.ftc.teamcode.Components;
+package org.firstinspires.ftc.teamcode.systems;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+@Config
 public class Shooter {
 
     /* =========================
@@ -27,8 +29,10 @@ public class Shooter {
     /* =========================
        TIMERS & CONSTANTS
        ========================= */
-    private static final long PREPARE_MS = 2000;
-    private static final long LAUNCH_MS  = 1000;
+    public static double PREPARE_MS = 1500;
+    public static double LAUNCH_MS  = 4000;
+    public static double SHOOTING_POWER = 0.85;
+    public static double FEEDEING_POWER = 0.5;
 
 
     private final ElapsedTime timer = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
@@ -37,6 +41,7 @@ public class Shooter {
 
     private static boolean prepared = false;
     private static boolean launchRequested;
+
 
     /* =========================
        CONSTRUCTOR
@@ -48,6 +53,9 @@ public class Shooter {
         this.launcher = shooter;
         controlMode = ShootStage.IDLE;
         launchRequested = false;
+        shooter.setDirection(DcMotorSimple.Direction.REVERSE);
+        shooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
     }
 
     /* =========================
@@ -114,7 +122,7 @@ public class Shooter {
     }
 
     private void handlePrepare() {
-        setShooterPower(1);
+        setShooterPower(SHOOTING_POWER);
         startTimer();
         if (timer.milliseconds() >= PREPARE_MS) {
             prepared = true;
@@ -123,8 +131,8 @@ public class Shooter {
     }
 
     private void handleLaunch() {
-        setShooterPower(1);
-        setFeederPower(1);
+        setShooterPower(SHOOTING_POWER);
+        setFeederPower(FEEDEING_POWER);
         startTimer();
         if (timer.milliseconds() >= LAUNCH_MS) {
             hasTimerStarted = false;

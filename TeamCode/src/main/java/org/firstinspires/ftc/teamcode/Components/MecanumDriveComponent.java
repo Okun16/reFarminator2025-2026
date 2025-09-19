@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode.Components;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+
 public class MecanumDriveComponent {
 
     /* =========================
@@ -141,4 +143,9 @@ public class MecanumDriveComponent {
     public double getSpdTurn(){
         return spdTurn;
     }
+
+    public void displayTelemetry(Telemetry telemetry){
+        telemetry.addData("spdModifier", speedModifier);
+    }
+
 }
