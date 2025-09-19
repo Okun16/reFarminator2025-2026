@@ -13,14 +13,14 @@ public class IMUEx implements HeadingLocalizer {
     private final RevHubOrientationOnRobot.UsbFacingDirection usbFacingDirection = RevHubOrientationOnRobot.UsbFacingDirection.FORWARD;
     private double headingOffset;
 
-    public IMUEx(BHI260IMU imu){
+    public IMUEx(IMU imu){
         this.imu = imu;
         imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(logoFacingDirection, usbFacingDirection)));
         imu.resetYaw();
         headingOffset = 0;
     }
 
-    public IMUEx(BHI260IMU imu, double headingOffset){
+    public IMUEx(IMU imu, double headingOffset){
         this.imu = imu;
         imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(logoFacingDirection, usbFacingDirection)));
         imu.resetYaw();

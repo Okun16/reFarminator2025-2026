@@ -16,14 +16,11 @@ public class GlobalData {
         TELEOP
     }
 
-    public enum SampleColor {
-        RED,
-        BLUE,
-        YELLOW,
-        UNKNOWN
-    }
 
-    public enum RobotSystem {
-        ARM, DRIVETRAIN, PAYLOAD
+    public enum Pattern{
+        GPP,
+        PGP,
+        PPG,
+        NONE
     }
 }
