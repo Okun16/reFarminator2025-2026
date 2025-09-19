@@ -22,7 +22,7 @@ public class Shooter {
         PREPARE,
         LAUNCH
     }
-    private ShootStage mode;
+    private ShootStage controlMode;
 
     /* =========================
        TIMERS & CONSTANTS
@@ -46,7 +46,7 @@ public class Shooter {
         rightFeeder = fr;
         leftFeeder.setDirection(DcMotorSimple.Direction.REVERSE);
         this.launcher = shooter;
-        mode = ShootStage.IDLE;
+        controlMode = ShootStage.IDLE;
         launchRequested = false;
     }
 
@@ -57,7 +57,7 @@ public class Shooter {
 
         switchHandler();
 
-        switch (mode) {
+        switch (controlMode) {
             case IDLE:
                 handleIdle();
                 break;
@@ -76,14 +76,14 @@ public class Shooter {
 
     private void switchHandler(){
         if(launchRequested){
-            if(prepared) mode = ShootStage.LAUNCH;
-            else mode = ShootStage.PREPARE;
+            if(prepared) controlMode = ShootStage.LAUNCH;
+            else controlMode = ShootStage.PREPARE;
         }
-        else mode = ShootStage.IDLE;
+        else controlMode = ShootStage.IDLE;
     }
 
     private void update(){
-        if(mode == ShootStage.IDLE) prepared = false;
+        if(controlMode == ShootStage.IDLE) prepared = false;
     }
 
     /* =========================
@@ -128,7 +128,7 @@ public class Shooter {
         startTimer();
         if (timer.milliseconds() >= LAUNCH_MS) {
             hasTimerStarted = false;
-            mode = ShootStage.IDLE;
+            controlMode = ShootStage.IDLE;
             launchRequested = false;
         }
     }
