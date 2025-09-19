@@ -10,9 +10,9 @@ public class Shooter {
     /* =========================
        COMPONENTS
        ========================= */
-    private CRServo feederRight;
-    private CRServo feederLeft;
-    private DcMotor shooter;
+    private final CRServo rightFeeder;
+    private final CRServo leftFeeder;
+    private final DcMotor launcher;
 
     /* =========================
        STATES
@@ -27,61 +27,75 @@ public class Shooter {
     /* =========================
        TIMERS & CONSTANTS
        ========================= */
-    private static final long PREPARE_MS = 500;
+    private static final long PREPARE_MS = 2000;
     private static final long LAUNCH_MS  = 1000;
-    private static final long BREAK_MS   = 200;
+
 
     private final ElapsedTime timer = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
     private boolean hasTimerStarted;
 
 
     private static boolean prepared = false;
+    private static boolean launchRequested;
 
     /* =========================
        CONSTRUCTOR
        ========================= */
     public Shooter(CRServo fr, CRServo fl, DcMotor shooter) {
-        feederLeft = fl;
-        feederRight = fr;
-        feederRight.setDirection(DcMotorSimple.Direction.REVERSE);
-        this.shooter = shooter;
+        leftFeeder = fl;
+        rightFeeder = fr;
+        leftFeeder.setDirection(DcMotorSimple.Direction.REVERSE);
+        this.launcher = shooter;
         mode = ShootStage.IDLE;
+        launchRequested = false;
     }
 
     /* =========================
        MAIN OPERATION
        ========================= */
     public void operate() {
+
+        switchHandler();
+
         switch (mode) {
             case IDLE:
-                handleIdleStage();
-                prepared = false;
+                handleIdle();
                 break;
 
             case PREPARE:
-                prepared = true;
-                handlePrepareState();
+                handlePrepare();
                 break;
 
             case LAUNCH:
-                if (!prepared) {
-                    handlePreparation();
-                }
-                handleLaunchStage();
+                handleLaunch();
                 break;
         }
+        update();
+    }
+
+
+    private void switchHandler(){
+        if(launchRequested){
+            if(prepared) mode = ShootStage.LAUNCH;
+            else mode = ShootStage.PREPARE;
+        }
+        else mode = ShootStage.IDLE;
+    }
+
+    private void update(){
+        if(mode == ShootStage.IDLE) prepared = false;
     }
 
     /* =========================
        POWER CONTROL
        ========================= */
     private void setFeederPower(double power) {
-        feederRight.setPower(power);
-        feederLeft.setPower(power);
+        rightFeeder.setPower(power);
+        leftFeeder.setPower(power);
     }
 
     private void setShooterPower(double power) {
-        shooter.setPower(power);
+        launcher.setPower(power);
     }
 
     private void startTimer(){
@@ -94,18 +108,12 @@ public class Shooter {
     /* =========================
        STAGE HANDLERS
        ========================= */
-    private void handleIdleStage() {
+    private void handleIdle() {
         setFeederPower(0);
         setShooterPower(0);
     }
 
-    private void handlePrepareState() {
-        setShooterPower(1);
-        setFeederPower(0);
-    }
-
-
-    private void handlePreparation() {
+    private void handlePrepare() {
         setShooterPower(1);
         startTimer();
         if (timer.milliseconds() >= PREPARE_MS) {
@@ -114,32 +122,22 @@ public class Shooter {
         }
     }
 
-    private void handleLaunchStage() {
+    private void handleLaunch() {
         setShooterPower(1);
         setFeederPower(1);
         startTimer();
-        if (timer.milliseconds() >= BREAK_MS) {
-            setFeederPower(0);
+        if (timer.milliseconds() >= LAUNCH_MS) {
             hasTimerStarted = false;
+            mode = ShootStage.IDLE;
+            launchRequested = false;
         }
     }
 
     /* =========================
        PUBLIC CONTROLS
        ========================= */
-    public void idle() {
-        startTimer();
-        if (timer.milliseconds() <= LAUNCH_MS) {
-            mode = ShootStage.IDLE;
-            hasTimerStarted = false;
-        }
-    }
-
-    public void prepare() {
-        mode = ShootStage.PREPARE;
-    }
 
     public void launch() {
-        mode = ShootStage.LAUNCH;
+        launchRequested = true;
     }
 }
