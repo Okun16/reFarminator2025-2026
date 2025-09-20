@@ -45,7 +45,7 @@ public class MotifPPG {
 
         robot.runAction(fullTrajectory);
 
-        meepMeep.setBackground(MeepMeep.Background)
+        meepMeep.setBackground(MeepMeep.Background.FIELD_DECODE_JUICE_DARK)
                 .setDarkMode(true)
                 .setBackgroundAlpha(0.95f)
                 .addEntity(robot)

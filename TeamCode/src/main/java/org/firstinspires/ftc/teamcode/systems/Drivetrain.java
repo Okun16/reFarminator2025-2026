@@ -32,14 +32,11 @@ public class Drivetrain {
        ========================= */
     public static double pYaw = 0.03, dYaw = 0; // ToDo: tune PID
 
-
     public static double TURNING_TO_TAG_RANGE_SPEED = 1;
     public static double TURNING_IN_TAG_RANGE_SPEED = 0.25;
     public static double CLOSE_TO_TAG_RANGE_TOLERANCE = 20;
     public static double TURNING_CLOSE_TO_TAG_SPEED = 0.1;
     public static double TURNING_CLOSE_TO_TAG_RANGE_SPEED = 0.5;
-
-    public static double FRICTION_COUNTERACT = 10;
 
     private enum ControlMode { ALIGNING_TO_TAG, MANUAL }
     private ControlMode controlMode;
@@ -54,12 +51,6 @@ public class Drivetrain {
     private double reqSpdX, reqSpdY, reqSpdT;
 
     private boolean isTagAlignmentRequired;
-
-    private ElapsedTime timer;
-    private boolean timerStarted;
-    public static double YAW_STATIC_TIME_TOLERANCE = 0.2;
-    public static double YAW_SUPER_CLOSE_RANGE = 0.2;
-    private boolean inFinalAlignmentStage;
 
 
 
@@ -101,9 +92,6 @@ public class Drivetrain {
         this.currentTurningDirectionTagFinding = 1;
         prevDetectedTag = false;
         isTagAlignmentRequired = true;
-        timer = new ElapsedTime();
-        timerStarted = false;
-        inFinalAlignmentStage = false;
     }
 
 
@@ -144,25 +132,7 @@ public class Drivetrain {
         if (limelight.isTagDetected()){
             double Dt = limelight.getDyaw();
             double pidSpdTComponent = convertDiffToSpd(Dt, 0);
-            if (!timerStarted){
-                timer.reset();
-                timerStarted = true;
-            }
-            if (timerStarted && timer.seconds() > YAW_STATIC_TIME_TOLERANCE) {
-                timerStarted = false;
-
-                if (dYaw < YAW_SUPER_CLOSE_RANGE){
-                    inFinalAlignmentStage = true;
-                }
-                else {
-                    inFinalAlignmentStage = false;
-                }
-
-            }
-            if (inFinalAlignmentStage){
-                driveComponent.setSpeed(0, 0, pidSpdTComponent * FRICTION_COUNTERACT);
-            }
-            else driveComponent.setSpeed(0, 0, pidSpdTComponent);
+            driveComponent.setSpeed(0, 0, pidSpdTComponent);
         }
         else {
             driveComponent.setSpeed(0,0, determineTagFindingTurningSpeed());
