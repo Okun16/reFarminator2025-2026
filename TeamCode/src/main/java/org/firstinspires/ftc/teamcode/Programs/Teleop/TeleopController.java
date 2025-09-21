@@ -23,7 +23,7 @@ public class TeleopController {
     /* =========================
        COMPONENTS & INPUT
        ========================= */
-    private final Drivetrain drivetrain;
+//    private final Drivetrain drivetrain;
     private final Shooter shooter;
 
     private final GamepadEx gamepadEx1;
@@ -55,15 +55,15 @@ public class TeleopController {
         this.telemetry = opMode.telemetry;
 
         // Initialize the Drivetrain with OTOS and 4 drive motors
-        this.drivetrain = new Drivetrain(
-                hardwareMap.get(Limelight3A.class, "limelight"),
-                hardwareMap.get(DcMotorEx.class, "leftFront"),
-                hardwareMap.get(DcMotorEx.class, "leftBack"),
-                hardwareMap.get(DcMotorEx.class, "rightFront"),
-                hardwareMap.get(DcMotorEx.class, "rightBack"),
-                alliance,
-                hardwareMap.get(IMU.class, "imu")
-        );
+//        this.drivetrain = new Drivetrain(
+//                hardwareMap.get(Limelight3A.class, "limelight"),
+//                hardwareMap.get(DcMotorEx.class, "leftFront"),
+//                hardwareMap.get(DcMotorEx.class, "leftBack"),
+//                hardwareMap.get(DcMotorEx.class, "rightFront"),
+//                hardwareMap.get(DcMotorEx.class, "rightBack"),
+//                alliance,
+//                hardwareMap.get(IMU.class, "imu")
+//        );
 
         this.shooter = new Shooter(hardwareMap.get(CRServo.class, "rightFeeder"),
                 hardwareMap.get(CRServo.class, "leftFeeder"),
@@ -76,15 +76,12 @@ public class TeleopController {
 
     }
 
-    public void start(){
-        drivetrain.start();
-    }
 
     /* =========================
        MAIN OPERATION LOOP
        ========================= */
     public void operate() {
-        operateDrivetrain();
+//        operateDrivetrain();
         operateShooter();
 
         operateTelemetry();
@@ -101,30 +98,30 @@ public class TeleopController {
        DRIVETRAIN CONTROL LOGIC
        ========================= */
 
-    private void operateDrivetrain() {
-        // Toggle speed mode on button A press (gamepad1)
-        if (gamepadEx1.wasJustPressed(GamepadKeys.Button.A)) {
-            drivetrain.changeSpdMode();
-        }
-
-
-        // Reset heading on button X press (gamepad1)
-        else if (gamepadEx1.wasJustPressed(GamepadKeys.Button.X)) {
-            drivetrain.resetHeading();
-        }
-
-        else if(gamepadEx1.isDown(GamepadKeys.Button.Y)) drivetrain.alignToTag();
-
-        else {
-            drivetrain.driveManually(
-                    gamepadEx1.getLeftX(),
-                    gamepadEx1.getLeftY(),
-                    gamepadEx1.getRightX()
-            );
-        }
-
-        drivetrain.operate();
-    }
+//    private void operateDrivetrain() {
+//        // Toggle speed mode on button A press (gamepad1)
+//        if (gamepadEx1.wasJustPressed(GamepadKeys.Button.A)) {
+//            drivetrain.changeSpdMode();
+//        }
+//
+//
+//        // Reset heading on button X press (gamepad1)
+//        else if (gamepadEx1.wasJustPressed(GamepadKeys.Button.X)) {
+//            drivetrain.resetHeading();
+//        }
+//
+//        else if(gamepadEx1.isDown(GamepadKeys.Button.Y)) drivetrain.alignToTag();
+//
+//        else {
+//            drivetrain.driveManually(
+//                    gamepadEx1.getLeftX(),
+//                    gamepadEx1.getLeftY(),
+//                    gamepadEx1.getRightX()
+//            );
+//        }
+//
+//        drivetrain.operate();
+//    }
 
     private void operateShooter(){
         if(gamepadEx1.wasJustPressed(GamepadKeys.Button.B)) {
@@ -148,7 +145,7 @@ public class TeleopController {
 
 
     private void operateTelemetry(){
-        drivetrain.displayData(telemetry);
+//        drivetrain.displayData(telemetry);
         telemetry.update();
     }
 

@@ -25,7 +25,7 @@ public class RedTeleop extends LinearOpMode {
         // Wait for the driver to press START on the Driver Station
         waitForStart();
 
-        teleopController.start();
+//        teleopController.start();
         // Main loop runs while OpMode is active (until STOP is pressed)
         while (opModeIsActive()) {
             teleopController.operate();  // Execute TeleOp periodic actions
