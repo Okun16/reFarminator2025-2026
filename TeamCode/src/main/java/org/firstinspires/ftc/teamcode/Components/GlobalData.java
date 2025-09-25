@@ -26,4 +26,9 @@ public class GlobalData {
     public enum RobotSystem {
         ARM, DRIVETRAIN, PAYLOAD
     }
+
+    public static double x = 0;
+    public static double y = 0;
+    public static double heading = 0;
+
 }
